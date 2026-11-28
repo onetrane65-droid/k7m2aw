@@ -214,12 +214,7 @@ body.compact .rgroup.empty{display:none}
       <label for="dt">Дата смены</label>
       <input id="dt" type="date">
     </div>
-    <div class="field">
-      <label for="sh">Смена</label>
-      <input id="sh" type="text" list="shiftList" placeholder="дневная / вечерняя">
-    </div>
   </div>
-  <datalist id="shiftList"><option value="дневная"><option value="вечерняя"></datalist>
 
   <div style="height:18px"></div>
   <button class="btn" id="startBtn" disabled>Начать смену</button>
@@ -388,7 +383,7 @@ const idOf = (ph,i) => ph+':'+i;
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
 function blank(role){
-  return { role, name:'', date: isoToday(), shift:'', ko:true, items:{}, photos:{}, startedAt: Date.now(), submittedAt:null };
+  return { role, name:'', date: isoToday(), ko:true, items:{}, photos:{}, startedAt: Date.now(), submittedAt:null };
 }
 function save(){ try{ localStorage.setItem(LS, JSON.stringify(state)); }catch(e){} }
 function load(){ try{ const raw = localStorage.getItem(LS); return raw ? JSON.parse(raw) : null; }catch(e){ return null; } }
@@ -437,7 +432,6 @@ function startShift(){
   state = blank(picked);
   state.name = $('#emp').value.trim();
   state.date = $('#dt').value || isoToday();
-  state.shift = $('#sh').value.trim();
   phase = 0;
   save();
   openApp();
@@ -445,9 +439,7 @@ function startShift(){
 
 function openApp(){
   $('#hdrTitle').textContent = DATA[state.role].label;
-  const parts = [ruDate(state.date)];
-  if(state.shift) parts.push(state.shift);
-  parts.push(state.name);
+  const parts = [ruDate(state.date), state.name];
   $('#hdrSub').textContent = parts.join(' · ');
   buildTabs();
   renderList();
@@ -664,7 +656,7 @@ function buildReport(){
     <div class="rep" id="repCard">
       <div class="rep-top"><span class="rep-brand">Another World</span><span class="rep-kind">отчёт смены</span></div>
       <h1>${role.label}${state.ko ? '' : ' (без КО)'}</h1>
-      <div class="rep-meta">${esc(state.name)} · ${ruDate(state.date)}${state.shift ? ' · '+esc(state.shift) : ''}</div>
+      <div class="rep-meta">${esc(state.name)} · ${ruDate(state.date)}</div>
       <div class="rep-meta" style="margin-top:2px">${hhmm(state.startedAt)} – ${hhmm(end)}</div>
       <div class="rep-verdict ${vcls}">${verdict}</div>
       <div class="rep-bars">${bars}</div>
@@ -680,7 +672,7 @@ function reportText(){
   const lines = [];
   lines.push('ANOTHER WORLD — отчёт смены');
   lines.push(role.label + (state.ko ? '' : ' (без КО)') + ' · ' + state.name);
-  lines.push(ruDate(state.date) + (state.shift ? ' · ' + state.shift : '') + ' · ' + hhmm(state.startedAt) + '–' + hhmm(state.submittedAt || Date.now()));
+  lines.push(ruDate(state.date) + ' · ' + hhmm(state.startedAt) + '–' + hhmm(state.submittedAt || Date.now()));
   lines.push('Итого: отмечено ' + s.done + ' из ' + s.all + (s.prob ? ', проблем ' + s.prob : '') + (s.unmarked ? ', не отмечено ' + s.unmarked : ''));
   role.phases.forEach((p,ph)=>{
     lines.push('');
