@@ -848,10 +848,16 @@ function ghHeaders(token){
   return { 'Authorization':'Bearer ' + token, 'Accept':'application/vnd.github+json' };
 }
 
+function tokenValue(){
+  const raw = localStorage.getItem(TOK_KEY) || '';
+  const m = raw.match(/(github_pat_[A-Za-z0-9_]{30,}|ghp_[A-Za-z0-9]{30,})/);
+  return m ? m[0] : '';
+}
+
 async function publish(){
   const status = $('#edStatus');
-  const token = localStorage.getItem(TOK_KEY);
-  if(!token){ openTokenModal(); return; }
+  const token = tokenValue();
+  if(!token){ openTokenModal(); status.textContent = 'Нужен ключ доступа GitHub — вставьте его в открывшемся окне.'; return; }
   status.textContent = 'Сохраняю на GitHub…';
   try{
     let sha = null;
@@ -889,7 +895,7 @@ function downloadJson(){
 }
 
 function openTokenModal(){
-  $('#tokInput').value = localStorage.getItem(TOK_KEY) || '';
+  $('#tokInput').value = tokenValue();
   $('#tokModal').classList.add('on');
 }
 
@@ -932,10 +938,21 @@ $('#edDownload').onclick = downloadJson;
 $('#edToken').onclick = (e) => { e.preventDefault(); openTokenModal(); };
 $('#tokCancel').onclick = () => $('#tokModal').classList.remove('on');
 $('#tokSave').onclick = () => {
-  const v = $('#tokInput').value.trim();
-  if(v) localStorage.setItem(TOK_KEY, v); else localStorage.removeItem(TOK_KEY);
+  const raw = $('#tokInput').value || '';
+  if(!raw.trim()){
+    localStorage.removeItem(TOK_KEY);
+    $('#tokModal').classList.remove('on');
+    $('#edStatus').textContent = 'Ключ удалён.';
+    return;
+  }
+  const m = raw.match(/(github_pat_[A-Za-z0-9_]{30,}|ghp_[A-Za-z0-9]{30,})/);
+  if(!m){
+    $('#edStatus').textContent = 'Это не похоже на ключ. Нужна одна строка, начинающаяся с github_pat_ — скопируйте её кнопкой копирования рядом с ключом на GitHub.';
+    return;
+  }
+  localStorage.setItem(TOK_KEY, m[0]);
   $('#tokModal').classList.remove('on');
-  $('#edStatus').textContent = v ? 'Ключ сохранён. Нажмите «Сохранить на GitHub».' : 'Ключ удалён.';
+  $('#edStatus').textContent = 'Ключ сохранён. Нажмите «Сохранить на GitHub».';
 };
 
 function initSetup(){
